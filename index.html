@@ -1,0 +1,543 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { 
+  CheckCircle2, 
+  XCircle,
+  ChevronLeft, 
+  Play, 
+  Lightbulb, 
+  ArrowRight,
+  Bookmark,
+  BookmarkCheck,
+  Moon,
+  Sun,
+  Languages,
+  Zap,
+  Sparkles,
+  History,
+  Trophy,
+  Volume2,
+  Telescope,
+  RefreshCw,
+  Library
+} from 'lucide-react';
+
+/**
+ * ============================================================
+ * [MASTER DATA] 
+ * 既存の全問題（102問）を完全維持
+ * ============================================================
+ */
+const INITIAL_DATA = [
+  {
+    id: "unit-1",
+    title: "第1章：時制 (Tense)",
+    description: "現在・過去・未来から完了形まで",
+    icon: <History className="w-6 h-6" />,
+    color: "bg-blue-400",
+    lessons: [
+      { id: "1-1", question: "Glen and Wilma usually ___ their washing on weekends.", options: ["are done", "do", "have been doing", "have done"], correct: 1, title: "現在形：習慣", translation: "グレンとウィルマは普通、週末に洗濯をします。", explanation: "usually（ふつうは）のように「現在の習慣」を表す場合は【現在形】を使います。" },
+      { id: "1-2", question: "“What did you do last night?” “I watched TV, practiced the piano, and ___ my homework.”", options: ["did", "have done", "would do", "do"], correct: 0, title: "過去形：動作の並列", translation: "「昨夜は何をしましたか？」「テレビを見て、ピアノを練習して、すると宿題をしました。」", explanation: "last night（昨夜）の出来事を時系列で並べているため、すべて【過去形】で統一します。" },
+      { id: "1-3", question: "If you turn left and go straight, you ___ the station on your right.", options: ["are found", "found", "have found", "will find"], correct: 3, title: "未来の時制", translation: "左に曲がって真っ直ぐ行けば、右手に駅が見えますよ。", explanation: "「（これから）〜するでしょう」という未来の結果を表すため will find を使います。" },
+      { id: "1-4", question: "When Tom came home, Mary ___ a book in the living room.", options: ["has read", "is reading", "reads", "was reading"], correct: 3, title: "過去進行形", translation: "トムが帰宅したとき、メアリーは居間で本を読んでいました。", explanation: "過去のある時点（トムが帰った時）で進行中だった動作なので過去進行形 was reading にします。" },
+      { id: "1-5", question: "I ___ for a trading company in Tokyo at this time next year.", options: ["have been working", "will be working", "have worked", "was working"], correct: 1, title: "未来進行形", translation: "来年の今頃、私は東京の貿易会社で働いていることでしょう。", explanation: "未来のある時点（来年の今頃）で進行中である動作は未来進行形 will be working で表します。" },
+      { id: "1-6", question: "Listen! I ___ a funny noise outside.", options: ["hear", "am hearing", "had been hearing", "had heard"], correct: 0, title: "状態動詞", translation: "聞いて！外で変な音が聞こえるよ。", explanation: "hear（聞こえる）は知覚を表す状態動詞で、原則として進行形にはしません。" },
+      { id: "1-7", question: "We ___ each other since we met in junior high school six years ago.", options: ["were known", "were knowing", "have known", "have been knowing"], correct: 2, title: "現在完了：継続", translation: "6年前に中学で出会って以来、私たちはお互いを知っています。", explanation: "since（〜以来）があるため、過去から現在までの継続を表す【現在完了形】を使います。knowは状態動詞なので進行形にはしません。" },
+      { id: "1-8", question: "“Are John and Mary still living in New York?” “No, they ___ to Dallas.”", options: ["are just moved", "had just moved", "have just moved", "will just move"], correct: 2, title: "現在完了：完了", translation: "「ジョンとメアリーはまだニューヨークに住んでいますか？」「いいえ、ちょうどダラスに引っ越したところです。」", explanation: "「ちょうど〜したところ」という現在の完了した状態は have just Vpp を使います。" },
+      { id: "1-9", question: "Next Sunday he ___ in Kobe for three years.", options: ["has stayed", "stays", "will stay", "will have stayed"], correct: 3, title: "未来完了：継続", translation: "来週の日曜日で、彼は神戸に3年滞在したことになります。", explanation: "未来のある時点（来週の日曜）までの継続を表すには【未来完了形】will have Vpp を使います。" },
+      { id: "1-10", question: "When we arrived at the hotel, the wedding ___ already.", options: ["started", "starts", "had started", "has started"], correct: 2, title: "過去完了：完了", translation: "私たちがホテルに到着したとき、結婚式はすでに始まっていました。", explanation: "到着した（過去）時点ですでに始まっていた（さらに過去）ので【過去完了形】had Vpp にします。" },
+      { id: "1-11", question: "When I went back to the town I ___ eight years before, everything was different.", options: ["was leaving", "have left", "had left", "was left"], correct: 2, title: "大過去", translation: "8年前に去った町に戻ったとき、すべてが変わっていました。", explanation: "戻った（過去）よりもさらに前の出来事（去った）なので【過去完了形】を使います。" },
+      { id: "1-12", question: "Sandy ___ in the library when I saw her two hours ago.", options: ["has studied", "was studying", "has been studying", "is studying"], correct: 1, title: "過去進行形", translation: "2時間前に私が見かけたとき、サンディは図書館で勉強していました。", explanation: "過去のある時点（2時間前）で動作が進行していたので過去進行形を使います。" },
+      { id: "1-13", question: "I haven’t seen Tom for a long time. When ___ him last?", options: ["have you seen", "had you seen", "do you see", "did you see"], correct: 3, title: "過去形：特定の時", translation: "長い間トムに会っていません。最後に彼に会ったのはいつですか？", explanation: "last（最後に）や when（いつ）という特定の過去の時を尋ねる場合は、現在完了ではなく【過去形】を使います。" },
+      { id: "1-14", question: "I have just ___ to the airport to see my friends off.", options: ["been", "gone", "come", "arrived"], correct: 0, title: "現在完了：経験/完了", translation: "友達を見送りに空港へ行ってきたところです。", explanation: "「（行って）戻ってきた」という完了のニュアンスは have been to を使います。have gone to は「行ったきり」になります。" },
+      { id: "1-15", question: "Mary is absent today. She ___ to Hokkaido.", options: ["comes", "has been", "has gone", "has arrived"], correct: 2, title: "現在完了：結果", translation: "メアリーは今日休みです。彼女は北海道へ行ってしまいました。", explanation: "「行ってしまって、今ここにはいない」という結果を表すには have gone to を使います。" },
+      { id: "1-16", question: "I ___ for a present for my teacher since last week, but I can’t find one.", options: ["had been looking", "have been looking", "am looking", "was looking"], correct: 1, title: "現在完了進行形", translation: "先週から先生へのプレゼントを探していますが、見つかりません。", explanation: "過去から現在まで動作がずっと続いている（かつ今も探している）ので【現在完了進行形】have been V-ing が適切です。" },
+      { id: "1-17", question: "We ___ for nearly thirty minutes when the train arrived.", options: ["had been waiting", "have been waiting", "have waited", "will have waited"], correct: 0, title: "過去完了進行形", translation: "電車が到着したとき、私たちは30分近く待っていました。", explanation: "電車が着いた（過去）時点まで、一定期間動作が続いていたので【過去完了進行形】had been V-ing を使います。" },
+      { id: "1-18", question: "We ___ each other since we entered this college.", options: ["are knowing", "knew", "have known", "would know"], correct: 2, title: "現在完了：継続", translation: "この大学に入学して以来、私たちはお互いを知っています。", explanation: "since（〜以来）があるので現在完了形. knowは進行形にできない状態動詞です。" },
+      { id: "1-19", question: "I’ll be at home watching TV until ___.", options: ["you come back", "you be back", "you will be back", "you will have been back"], correct: 0, title: "時・条件の副詞節", translation: "君が帰ってくるまで、家でテレビを見てるよ。", explanation: "until（〜まで）などの時を表す副詞節の中では、未来のことでも【現在形】を使います。" },
+      { id: "1-20", question: "When I ___ a thousand English words, will I be able to read an English newspaper?", options: ["am learning", "have learned", "will have learned", "will learn"], correct: 1, title: "時・条件の副詞節（完了）", translation: "1000語の英単語を覚えたら、英字新聞を読めるようになるでしょうか？", explanation: "when節（〜する時）の中では、未来の完了を【現在完了形】で代用します。" },
+      { id: "1-21", question: "Can you give me a call when you ___ at the airport?", options: ["arrive", "arrived", "will arrive", "are arrived"], correct: 0, title: "時・条件の副詞節", translation: "空港に着いたら電話をくれますか？", explanation: "when節（〜のとき）という時を表す副詞節では、未来のことでも【現在形】を使います。" },
+      { id: "1-22", question: "Mr. Tanaka is out now, and I don’t know when he ___ in the office.", options: ["will be back", "is back", "is being back", "be back"], correct: 0, title: "名詞節の未来", translation: "田中さんは今外出中です。いつオフィスに戻るか分かりません。", explanation: "when節が「いつ〜するか」という【名詞節（knowの目的語）】の場合は、未来のことは素直に will を使います。" },
+      { id: "1-23", question: "We will go to the open market tomorrow if the weather ___ nice.", options: ["will have been", "is", "were", "had been"], correct: 1, title: "条件の副詞節", translation: "もし明日天気がよければ、オープンマーケットに行きます。", explanation: "if（もし〜なら）という条件を表す副詞節では、未来のことでも【現在形】を使います。" },
+      { id: "1-24", question: "She is not sure if he ___ to today’s welcome party for the overseas students.", options: ["comes", "had come", "will come", "would come"], correct: 2, title: "名詞節の未来", translation: "彼が今日の留学生歓迎会に来るかどうか、彼女は確信がありません。", explanation: "ifが「〜かどうか」という【名詞節】を作る場合は、未来のことは will で表します。" },
+      { id: "1-25", question: "Will you hand this message to her when she ___ home?", options: ["will come", "came", "comes", "is coming"], correct: 2, title: "時の副詞節", translation: "彼女が帰宅したら、この伝言を渡してくれますか？", explanation: "when節（〜のとき）は時を表す副詞節なので、未来の内容でも【現在形】を使います。" },
+      { id: "1-26", question: "Last year I gave him a book for his birthday, but at the party next week I ___ him a CD.", options: ["am going to give", "give", "have given", "will have given"], correct: 0, title: "予定を表す未来", translation: "去年は誕生日に本をあげましたが、来週のパーティーではCDをあげるつもりです。", explanation: "あらかじめ決まっている個人的な予定は be going to V で表すのが一般的です。" }
+    ]
+  },
+  {
+    id: "unit-2",
+    title: "第2章：受動態 (Passive)",
+    description: "「〜される」の様々な形と表現",
+    icon: <Zap className="w-6 h-6" />,
+    color: "bg-indigo-400",
+    lessons: [
+      { id: "2-1", question: "“This temple is beautiful. How old is it?” “It ___ in 1343.”", options: ["was built", "built", "was building", "build"], correct: 0, title: "受動態の基本", translation: "「この寺院は美しいですね。いつ建てられたのですか？」「1343年に建てられました。」", explanation: "寺院は「建てられる」ものなので受動態. 過去の事実なので was built です。" },
+      { id: "2-2", question: "The music at the dance was very loud and ___ from far away.", options: ["can hear", "can have heard", "could be heard", "could be hearing"], correct: 2, title: "助動詞＋受動態（過去）", translation: "ダンスパーティーの音楽はとても大きく、遠くからでも聞こえました。", explanation: "「聞こえることができた」は助動詞 can の過去形 could ＋ 受動態 be heard です。" },
+      { id: "2-3", question: "The temperature in the refrigerator ___ low so that the food there will not go bad.", options: ["should kept", "should be kept", "should keeping", "should be keeping"], correct: 1, title: "助動詞＋受動態", translation: "食べ物が傷まないように、冷蔵庫の温度は低く保たれるべきです。", explanation: "「保たれるべきだ」は should be Vpp（過去分詞）の形になります。" },
+      { id: "2-4", question: "I have to find a policeman as soon as possible because my bag ___.", options: ["has been stealing", "has been stolen", "has stolen", "was being stolen"], correct: 1, title: "現在完了の受動態", translation: "バッグが盗まれてしまったので、できるだけ早く警察官を見つけなければなりません。", explanation: "「（今）盗まれてしまった状態だ」という完了の受動態は have been Vpp です。" },
+      { id: "2-5", question: "While the presentation ___, the teachers were taking notes.", options: ["was being given", "has been given", "was giving", "gave"], correct: 0, title: "受動態の進行形", translation: "プレゼンが行われている間、先生たちはメモを取っていました。", explanation: "「〜されているところだった」という進行形の受動態は be being Vpp の形になります。" },
+      { id: "2-6", question: "On his way home, Taro was ___ a stranger.", options: ["spoken at", "spoken to by", "spoken by", "spoken with by"], correct: 1, title: "群動詞の受動態", translation: "家に帰る途中、太郎は見知らぬ人に話しかけられました。", explanation: "speak to（〜に話しかける）を一つの動詞として扱い、受動態でも to を残して be spoken to by となります。" },
+      { id: "2-7", question: "He has never ___ Alaska.", options: ["been heard from since he left for", "heard from been since he left for", "been hearing from since he left for", "heard since he left from for"], correct: 0, title: "慣用的な受動態", translation: "アラスカに向けて出発して以来、彼からは一度も便りがありません。", explanation: "hear from（〜から便りがある）の受動態は be heard from です。現在完了形と since 節を組み合わせています。" },
+      { id: "2-8", question: "To tell the truth, I’m not much ___ in your story.", options: ["interest", "interesting", "interestingly", "interested"], correct: 3, title: "感情を表す受動態", translation: "実を言うと、あなたの話にはあまり興味がありません。", explanation: "interest は「興味を持たせる」という動詞なので、人が主語で「興味がある」と言う時は受動態 interested を使います。" },
+      { id: "2-9", question: "She was caught ___ home.", options: ["in a shower on her way", "on her way in a shower", "in her way on a shower", "on a shower in her way"], correct: 0, title: "受動態の慣用表現", translation: "彼女は帰宅途中ににわか雨にあいました。", explanation: "be caught in a shower で「にわか雨にあう」という決まった表現です。" }
+    ]
+  },
+  {
+    id: "unit-3",
+    title: "第3章：助動詞 (Modals)",
+    description: "可能性、義務、推量",
+    icon: <Sparkles className="w-6 h-6" />,
+    color: "bg-pink-400",
+    lessons: [
+      { id: "3-1", question: "“Have you seen Jim?” “No, but he ___ be at his desk.”", options: ["may", "ought", "must not", "can’t"], correct: 0, title: "推量", translation: "「ジムを見た？」「いいえ、でも自分の机にいるかもしれないよ。」", explanation: "「〜かもしれない」という可能性（推量）は may を使います。" },
+      { id: "3-2", question: "“___ you succeed!” he said to me.", options: ["May", "Wanting", "Had", "Wished"], correct: 0, title: "祈願文", translation: "「あなたが成功しますように！」と彼は私に言いました。", explanation: "May S V! の形で「〜でありますように」という祈願を表します。" },
+      { id: "3-3", question: "He ___ be over thirty; he must still be in his twenties.", options: ["may", "must", "can’t", "oughtn’t"], correct: 2, title: "否定の推量", translation: "彼が30歳を超えているはずがありません。まだ20代のはずです。", explanation: "「〜のはずがない」という強い否定の推量は can't を使います。" },
+      { id: "3-4", question: "The boy solved the problem faster than anybody else. He ___ be very intelligent.", options: ["had better", "must", "ought", "can’t"], correct: 1, title: "確信の推量", translation: "その少年は誰よりも早く問題を解きました。彼はとても知能が高いに違いありません。", explanation: "「〜に違違いありません」という強い確信は must を使います。" },
+      { id: "3-5", question: "Hurry! The meeting starts at seven. We ___ be late.", options: ["needn’t", "don’t have to", "have to", "mustn’t"], correct: 3, title: "禁止", translation: "急いで！会議は7時に始まります。遅れてはいけません。", explanation: "「〜してはいけない」という禁止は mustn't を使います。" },
+      { id: "3-6", question: "I couldn’t go out with my friends last night because I ___ finish my homework.", options: ["had to", "must", "must have", "might"], correct: 0, title: "過去の義務", translation: "昨夜は宿題を終わらせなければならなかったので、友達と出かけられませんでした。", explanation: "must には過去形がないため、過去の義務「〜しなければならなかった」は had to を使います。" },
+      { id: "3-7", question: "You ___ go to university today because all the lectures are cancelled.", options: ["don’t have to", "may", "ought to", "should"], correct: 0, title: "不必要", translation: "講義がすべて休講なので、今日は大学に行く必要はありません。", explanation: "「〜する必要はない」は don't have to を使います。" },
+      { id: "3-8", question: "In order to know the applicant, we have ___ ___ talk with her face to face for half an hour.", options: ["only to", "just for", "must to", "need to"], correct: 0, title: "慣用表現", translation: "その応募者を知るためには、彼女と30分間面と向かって話しさえすればよいのです。", explanation: "have only to do で「〜しさえすればよい」という慣用表現です。" },
+      { id: "3-9", question: "You ___ leave your heavy clothing here as it is warmer there.", options: ["don’t have to", "has to", "won’t", "should"], correct: 3, title: "助言", translation: "あちらはもっと暖かいので、厚着はここに置いていくべきです。", explanation: "「〜すべきだ」「〜したほうがいい」という軽い助言は should を使います。" },
+      { id: "3-10", question: "He ___ such a rude thing to her.", options: ["ought not to say", "ought not say", "should not to say", "must not to say"], correct: 0, title: "ought to の否定", translation: "彼は彼女にそんな失礼なことを言うべきではありません。", explanation: "ought to do（〜すべき）の否定形は ought not to do です。not の位置に注意しましょう。" },
+      { id: "3-11", question: "We ___ call him “Sir.”", options: ["don’t need", "not need", "need not to", "needn’t"], correct: 3, title: "助動詞 need", translation: "彼を「サー」と呼ぶ必要はありません。", explanation: "助動詞としての need は否定文で needn't V（原形）の形で使われます。" },
+      { id: "3-12", question: "We ___ not suggest something that would unnecessarily hurt him.", options: ["dare", "need", "must", "should"], correct: 0, title: "助動詞 dare", translation: "私たちは、彼を不必要に傷つけるようなことをあえて提案すべきではありません。", explanation: "dare not で「あえて〜しない」という意味になります。" },
+      { id: "3-13", question: "How dare you ___ to me like that!", options: ["speaking", "to speak", "spoken", "speak"], correct: 3, title: "How dare you...!", translation: "よくも私にそんな口が利けますね！", explanation: "How dare you V（原形）! で「よくも図々しく〜できるな」という慣用表現です。" },
+      { id: "3-14", question: "If you ___ introduce me to Mr. White, I’ll be much obliged.", options: ["shall", "are", "will", "to"], correct: 2, title: "意志の will", translation: "もしホワイト氏に紹介してくださるなら、大変ありがたいです。", explanation: "if 節の中で will を使うと「〜する意志があるなら」という強い依頼や意志を表します。" },
+      { id: "3-15", question: "She ___ not give up smoking, although I told her to many times.", options: ["must", "need", "should", "would"], correct: 3, title: "過去の拒絶", translation: "何度もやめるように言ったのですが、彼女はどうしてもタバコをやめようとしませんでした。", explanation: "would not で「どうしても〜しようとしなかった」という過去の強い拒絶・固執を表します。" },
+      { id: "3-16", question: "“Why don’t you come along with me?” “I ___ rather stay here.”", options: ["will", "could", "must", "would"], correct: 3, title: "would rather", translation: "「一緒に来ませんか？」「（どちらかといえば）ここにいたいです。」", explanation: "would rather V で「むしろ〜したい」という好みを表します。" },
+      { id: "3-17", question: "I would ___ not leave this assignment till tomorrow.", options: ["rather", "better", "should", "must"], correct: 0, title: "would rather not", translation: "この課題は明日まで残しておきたくありません。", explanation: "would rather not V で「むしろ〜したくない」となります。" },
+      { id: "3-18", question: "You ___ go and see a doctor right away.", options: ["are better", "do better", "had better", "would better"], correct: 2, title: "had better", translation: "すぐに医者に診てもらったほうがいいですよ。", explanation: "had better V で「〜したほうがよい（さもないと困ったことになる）」という強い助言を表します。" },
+      { id: "3-19", question: "We ___ bother Father now. He seems to be very busy.", options: ["don’t have better", "had better not", "had no better", "had not better"], correct: 1, title: "had better not", translation: "今はお父さんを邪魔しないほうがいいです。とても忙しそうですから。", explanation: "had better の否定形は had better not V です。" },
+      { id: "3-20", question: "I suppose this is where an old church ___ be.", options: ["was used to", "used to", "would often", "was kept"], correct: 1, title: "used to", translation: "ここはかつて古い教会があった場所だと思います。", explanation: "used to V で「かつて〜であった（今は違う）」という過去の状態を表します。" },
+      { id: "3-21", question: "She ___ often come to see us when she was a child.", options: ["has", "should", "would", "would have"], correct: 2, title: "would often", translation: "彼女が子供のころ、よく私たちに会いに来たものでした。", explanation: "would often V で「よく〜したものだ」という過去の習慣を表します。" },
+      { id: "3-22", question: "The street is all wet; it ___ during the night.", options: ["must have rained", "should rain", "cannot have rained", "may rain"], correct: 0, title: "助動詞＋完了形（推量）", translation: "道が濡れています。夜の間に雨が降ったに違いありません。", explanation: "must have Vpp で「〜したに違いない」という過去の強い確信を表します。" },
+      { id: "3-23", question: "The thief ___ through this window. It’s much too small.", options: ["can’t have escaped", "must have escaped", "mustn’t escape", "should have escaped"], correct: 0, title: "助動詞＋完了形（否定推量）", translation: "泥棒がこの窓から逃げたはずがありません。あまりにも小さすぎます。", explanation: "can't have Vpp で「〜したはずがない」という過去の強い否定の推量を表します。" },
+      { id: "3-24", question: "I ___ the movie, but I don’t remember whether I have.", options: ["should not have seen", "need not have seen", "may have seen", "cannot have seen"], correct: 2, title: "助動詞＋完了形（推量）", translation: "その映画を見たかもしれませんが、見たかどうか覚えていません。", explanation: "may have Vpp で「〜したかもしれない」という過去の推量を表します。" },
+      { id: "3-25", question: "Tom ___ there yesterday, but we didn’t see him.", options: ["should be", "might have been", "may not have been", "must be"], correct: 1, title: "助動詞＋完了形（可能性）", translation: "トムは昨日そこにいたかもしれませんが、私たちは彼を見かけませんでした。", explanation: "might have Vpp は「〜したかもしれない」と may よりもさらに控えめな推量を表すことがあります。" },
+      { id: "3-26", question: "You ___ for help before you gave up.", options: ["should ask", "should have asked", "would ask", "would have asked"], correct: 1, title: "should have Vpp", translation: "諦める前に助けを求めるべきだったのに。", explanation: "should have Vpp で「〜すべきだったのに（しなかった）」という過去への後悔や非難を表します。" },
+      { id: "3-27", question: "I ___ an e-mail from Jane in the morning but it hasn’t come yet.", options: ["could have received", "must have received", "ought to have received", "may have received"], correct: 2, title: "ought to have Vpp", translation: "午前中にジェーンからメールが届くはずだったのですが、まだ届いていません。", explanation: "ought to have Vpp は「〜するはずだったのに（しなかった）」という意味で使われます。" },
+      { id: "3-28", question: "I hurt my back. I ___ that heavy box up two flights of stairs.", options: ["should be carrying", "should carry", "should have carried", "should not have carried"], correct: 3, title: "should not have carried", translation: "腰を痛めました。あの重い箱を2階まで運ぶべきではありませんでした。", explanation: "should not have Vpp で「〜すべきではなかったのに（した）」という過去の後悔を表します。" },
+      { id: "3-29", question: "You ___ her waiting on such a cold night.", options: ["ought not to have kept", "should not keep", "must not keep", "could not keep"], correct: 0, title: "ought not to have Vpp", translation: "あんなに寒い夜に彼女を待たせておくべきではありませんでした。", explanation: "ought not to have Vpp も should not have Vpp と同様に過去への後悔を表します。" },
+      { id: "3-30", question: "You ___ me an expensive birthday present.", options: ["needn’t have bought", "should not buy", "must not buy", "did not need buy"], correct: 0, title: "needn't have Vpp", translation: "そんな高い誕生日プレゼントを買ってくれる必要はなかったのに。", explanation: "needn't have Vpp で「〜する必要はなかったのに（した）」というニュアンスになります。" },
+      { id: "3-31", question: "It is necessary that every member ___ inform himself of the rules of the club.", options: ["would", "should", "might", "could"], correct: 1, title: "仮定法現在", translation: "すべての会員がクラブの規則を熟知していることが必要です。", explanation: "necessary, important などの「必要・重要」を表す形容詞に続く that 節では should V または原形 V を使います。" },
+      { id: "3-32", question: "You ___ be too careful in your choice of friends.", options: ["aren’t", "don’t", "can’t", "ought not to"], correct: 2, title: "can't...too", translation: "友達選びにはいくら注意してもしすぎることはありません。", explanation: "cannot ... too ~ で「いくら〜してもしすぎることはない」という慣用表現です。" },
+      { id: "3-33", question: "I know it’s not important, but I can’t help ___ about it.", options: ["but to think", "think", "but thinking", "thinking"], correct: 3, title: "can't help V-ing", translation: "重要でないことはわかっていますが、そのことを考えずにはいられません。", explanation: "can't help V-ing で「〜せずにはいられません」という慣用表現です。" },
+      { id: "3-34", question: "She ___ leave.", options: ["could not but", "should not could", "must not but", "would not but"], correct: 0, title: "cannot but", translation: "彼女は去らざるを得ませんでした。", explanation: "cannot but V（原形）で「〜せざるを得ない」という意味になります。" },
+      { id: "3-35", question: "He ___ complain about the treatment.", options: ["may well", "should well", "must well", "can well"], correct: 0, title: "may well", translation: "彼がその待遇について不平を言うのももっともです。", explanation: "may well V で「〜するのももっともだ」「おそらく〜だろう」という意味になります。" },
+      { id: "3-36", question: "We might as ___ for the few customers we are likely to get.", options: ["well close the shop as keep it open", "close the shop well as keep it open", "well keep it open as close the shop", "keep it open well as close the shop"], correct: 0, title: "might as well A as B", translation: "客がほとんど来そうにないので、店を開けておくよりは閉めてしまったほうがいいです。", explanation: "might as well A as B で「BするくらいならAするほうがましだ」という慣用表現です。", },
+      { id: "3-37", question: "We ___.", options: ["might as well walk", "might well as walk", "as well might walk", "walk might as well"], correct: 0, title: "might as well", translation: "（仕方ないから）歩いたほうがいいですね。", explanation: "might as well V で「（他に良い案がないので）〜したほうがいい」という意味になります。" }
+    ]
+  },
+  {
+    id: "unit-4",
+    title: "第4章：仮定法 (Subjunctive)",
+    description: "もしも〜なら、現実に反する表現",
+    icon: <Telescope className="w-6 h-6" />,
+    color: "bg-emerald-400",
+    lessons: [
+      { id: "4-1", question: "Tom would answer the phone himself if he ___ at home.", options: ["is", "were", "would be", "would have been"], correct: 1, title: "仮定法過去", translation: "もしトムが家にいたら、自分で電話に出るでしょうに。", explanation: "現在の事実に反する仮定を表す【仮定法過去】なので were を使います。" },
+      { id: "4-2", question: "If my sister were here, she ___ me on what to do to solve this problem.", options: ["has advised", "will advise", "would advise", "will have advised"], correct: 2, title: "仮定法過去：帰結", translation: "もし姉がここにいたら、この問題を解決するためにどうすべきか助言してくれるでしょうに。", explanation: "仮定法過去の帰結節（もし〜なら…だろうに）は「助動詞の過去形＋原形」を使います。" },
+      { id: "4-3", question: "___ the news?", options: ["What would Mary do if she heard", "What Mary would do if she heard", "What would Mary did if she heard", "What Mary did if she would hear"], correct: 0, title: "仮定法過去：疑問文", translation: "もしメアリーがそのニュースを聞いたら、どうするでしょうか？", explanation: "仮定法過去の疑問文の語順は What would S do if S V(過去形)? となります。" },
+      { id: "4-4", question: "If I ___ more time then, I could have checked my report again.", options: ["have", "would have", "had", "had had"], correct: 3, title: "仮定法過去完了", translation: "もしあの時もっと時間があったら、レポートをもう一度チェックできたのに。", explanation: "過去の事実に反する仮定を表す【仮定法過去完了】if S had Vpp を使います。" },
+      { id: "4-5", question: "If we had known your new address, we ___ to see you.", options: ["came", "will come", "would come", "would have come"], correct: 3, title: "仮定法過去完了：帰結", translation: "もしあなたの新しい住所を知っていたら、会いに行ったのに。", explanation: "仮定法過去完了の帰結節（〜しただろうに）は「助動詞の過去形＋have Vpp」を使います。" },
+      { id: "4-6", question: "If I had been told so then, I ___ happier now.", options: ["would be", "will be", "am", "have been"], correct: 0, title: "混合仮定", translation: "もしあの時そう言われていたら、今はもっと幸せだろうに。", explanation: "過去の条件（had p.p.）＋現在の結果（would 原形）を組み合わせる混合仮定の形です。" },
+      { id: "4-7", question: "If I ___ a computer last year, I’d still be using my old typewriter.", options: ["hadn’t bought", "haven’t bought", "shouldn’t buy", "wouldn’t buy"], correct: 0, title: "混合仮定：条件節", translation: "もし去年コンピュータを買っていなかったら、今もまだ古いタイプライターを使っていることでしょう。", explanation: "「去年〜していなかったら（過去）」という条件なので仮定法過去完了 had not bought を使います。" },
+      { id: "4-8", question: "Even if the sun ___ in the west, he would not change his mind.", options: ["would arise", "were to rise", "might raise", "were to rouse"], correct: 1, title: "未来の仮定（非現実）", translation: "たとえ太陽が西から昇るようなことがあっても、彼は考えを変えないでしょう。", explanation: "未来の「万一〜ならば」や「非現実的な仮定」には were to do を使います。" },
+      { id: "4-9", question: "But if he ___ while I’m out, give him more information.", options: ["came", "will come", "should come", "had come"], correct: 2, title: "未来の仮定（万一）", translation: "でも、万一私の外出中に彼が来たら、彼にもっと情報を伝えてください。", explanation: "「万一〜ならば」という未来の強い疑念や仮定には should V を使います。" },
+      { id: "4-10", question: "Jim wishes he ___ better grades.", options: ["got", "have got", "gets", "has"], correct: 0, title: "I wish：現在への願望", translation: "ジムはもっと成績が良ければいいのにと思っています。", explanation: "現在の事実に反する願望「〜であればいいのに」は wish S 過去形 で表します。" },
+      { id: "4-11", question: "I wish I ___ enough money to buy the house around this time last year.", options: ["had", "could have", "had had", "should have"], correct: 2, title: "I wish：過去への願望", translation: "去年の今ごろ、その家を買うのに十分なお金があればよかったのに。", explanation: "過去の事実に反する願望「〜であればよかったのに」は wish S had Vpp で表します。" },
+      { id: "4-12", question: "I ___ by Friday.", options: ["wish you would finish the work", "wish you finish the work", "wish you will finish the work", "wish you finished the work"], correct: 0, title: "I wish + would", translation: "金曜日までにその仕事を終わらせていただければと思います（終わらせてほしい）。", explanation: "I wish S would do で、相手への丁寧な依頼や、未来に対する強い期待を表します。" },
+      { id: "4-13", question: "If ___ there were forty-eight hours in a day!", options: ["only", "merely", "little", "greatly"], correct: 0, title: "If only", translation: "1日が48時間ありさえすればいいのに！", explanation: "If only S 過去形! で「〜でありさえすればなあ」という強い願望を表します。" },
+      { id: "4-14", question: "I ___ on the radio.", options: ["would rather you didn’t turn", "would rather you don’t turn", "would rather you won’t turn", "would rather you not to turn"], correct: 0, title: "would rather S V(過去)", translation: "ラジオをつけないでいただきたいのですが。", explanation: "would rather S 過去形 で「（今）〜してほしい/しないでほしい」という控えめな願望を表します。" },
+      { id: "4-15", question: "It is time she ___ to think about her future.", options: ["begin", "begins", "is beginning", "began"], correct: 3, title: "It is time", translation: "彼女はもう自分の将来について考え始めてもよいころだ。", explanation: "It is (high) time S 過去形 で「〜してもよいころだ」という慣用表現です。" },
+      { id: "4-16", question: "He talks ___ about Australia.", options: ["as if he knew everything", "as if he knows everything", "as if he had known everything", "as if he will know everything"], correct: 0, title: "as if + 仮定法過去", translation: "彼はまるでオーストラリアのことは何でも知っているかのように話します。", explanation: "「（今）まるで〜であるかのように」は as if S 過去形 を使います。" },
+      { id: "4-17", question: "If ___ not for his faults, I would marry Paul at once.", options: ["it is", "it were", "there are", "there were"], correct: 1, title: "If it were not for", translation: "もし彼に欠点がなければ、すぐにポールと結婚するのですが。", explanation: "If it were not for ~ で「もし（今）〜がなければ」という慣用表現です。" },
+      { id: "4-18", question: "If it ___ for his help, I could not have succeeded.", options: ["had not been", "was not", "were not", "has not been"], correct: 0, title: "If it had not been for", translation: "もし彼の助けがなかったら、私は成功できなかったでしょう。", explanation: "If it had not been for ~ で「もし（あの時）〜がなかったら」という慣用表現です。" },
+      { id: "4-19", question: "___ his recommendation, I would not have got a promotion.", options: ["But for", "Because of", "Thanks to", "Due to"], correct: 0, title: "But for", translation: "彼の推薦がなかったら、私は昇進できなかったでしょう。", explanation: "But for ~ または Without ~ で「〜がなかったら」という仮定を表します。" },
+      { id: "4-20", question: "___ in your place, I would not forgive him.", options: ["I were", "If were I", "Were I", "Were if I"], correct: 2, title: "仮定法の倒置：Ifの省略", translation: "もし私があなたの立場なら、彼のことを許さないでしょう。", explanation: "If I were ~ の if が省略されると、Were I ~ と倒置が起こります。" },
+      { id: "4-21", question: "___ he read my letter then, he would have understood me.", options: ["If", "Were", "Did", "Had"], correct: 3, title: "仮定法の倒置：過去完了", translation: "もしあの時彼が私の手紙を読んでいたら、私のことを理解してくれたでしょうに。", explanation: "If he had read ~ の if が省略されると、Had he read ~ と倒置が起こります。" },
+      { id: "4-22", question: "___, the government would have to act swiftly.", options: ["If a serious crisis will arise", "A serious crisis were to arise", "Were a serious crisis to arise", "Were a serious crisis arisen"], correct: 2, title: "仮定法の倒置：were to", translation: "万一、深刻な危機が発生したら、政府は迅速に行動しなければならないでしょう。", explanation: "If a serious crisis were to arise ~ の if が省略され倒置した形です。" },
+      { id: "4-23", question: "___ you notice any suspicious bags, please inform the conductor.", options: ["Could", "Might", "Should", "Would"], correct: 2, title: "仮定法の倒置：should", translation: "万一、不審なカバンを見かけましたら、車掌にお知らせください。", explanation: "If you should notice ~ の if が省略され Should you notice ~ と倒置した形です。" },
+      { id: "4-24", question: "___ that time, I would have given up the idea of studying abroad.", options: ["Had it not been for Michael’s help at", "If it is not for Michael’s help at", "Had it not been Michael’s help at", "If it were not Michael’s help at"], correct: 0, title: "仮定法の倒置：慣用句", translation: "もしあの時マイケルの助けがなかったら、私は留学を諦めていたでしょう。", explanation: "If it had not been for ~ の if 省略・倒置形 Had it not been for ~ です。" },
+      { id: "4-25", question: "A better bridge could have been built ___.", options: ["if they didn’t assist us", "had it been not for their help", "having had them help us", "had they offered assistance"], correct: 3, title: "仮定法の倒置", translation: "彼らが援助を申し出てくれていたら、もっと良い橋が建てられたでしょうに。", explanation: "if they had offered assistance の if を省略し倒置させた Had they offered ~ が正解です。" },
+      { id: "4-26", question: "___, he would have passed the examination.", options: ["With a little more effort", "If more little effort", "With little more a effort", "If a little more effort with"], correct: 0, title: "Withによる仮定", translation: "もう少し努力をしていたら、彼は試験に合格していただろうに。", explanation: "With ~ で「〜があれば/あったら」という仮定の条件を表すことができます。" },
+      { id: "4-27", question: "I wrote to my parents; ___ they would have worried about me.", options: ["if", "likewise", "otherwise", "therefore"], correct: 2, title: "otherwise", translation: "私は両親に手紙を書きました。さもなければ、彼らは私を心配したことでしょう。", explanation: "otherwise は「さもなければ」という意味で、前の内容を受けて仮定の条件を表します。" },
+      { id: "4-28", question: "A ___ the trouble.", options: ["careful salesperson could have avoided", "careful salesperson avoided could have", "could have avoided careful salesperson", "salesperson careful could have avoided"], correct: 0, title: "主語に含まれる仮定", translation: "注意深い販売員なら、そのトラブルを避けられただろうに。", explanation: "主語（A careful salesperson）の中に「もし注意深い販売員であったなら」という仮定が含まれています。" },
+      { id: "4-29", question: "If ___ us walking together, they would take you for my sister.", options: ["they have seen", "they saw", "they would see", "they will see"], correct: 1, title: "仮定法過去", translation: "もし彼らが私たちが一緒に歩いているのを見たら、あなたのことを私の妹（姉）と間違えるでしょうね。", explanation: "現在の事実に反する仮定、または想像上の話なので仮定法過去の if S 過去形 を使います。" },
+      { id: "4-30", question: "You ___ mine. I wasn’t using it.", options: ["could borrow", "could have borrowed", "may borrow", "may have borrowed"], correct: 1, title: "could have Vpp", translation: "私のを借りることもできたのに。使っていなかったのだから。", explanation: "「（実際にはしなかったが）〜することもできただろう」という過去の可能性は could have Vpp で表します。" }
+    ]
+  }
+];
+
+/**
+ * [SERVICE: Audio & Speech]
+ */
+const AudioService = {
+  playSuccess: () => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880.00, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  },
+  playError: () => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(150, ctx.currentTime);
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.2);
+  },
+  speak: (text) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+};
+
+/**
+ * [COMPONENT: Main App]
+ */
+const App = () => {
+  // UI States
+  const [currentScreen, setCurrentScreen] = useState('home');
+  const [selectedUnit, setSelectedUnit] = useState(null);
+  const [darkMode, setDarkMode] = useState(false);
+  
+  // Quiz States
+  const [quizStep, setQuizStep] = useState(0);
+  const [score, setScore] = useState(0);
+  const [showResult, setShowResult] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isCorrect, setIsCorrect] = useState(null);
+  const [showPerfectCircle, setShowPerfectCircle] = useState(false);
+  
+  // Bookmark State
+  const [bookmarks, setBookmarks] = useState(() => {
+    const saved = localStorage.getItem('okakita_next_stage_bookmarks');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('okakita_next_stage_bookmarks', JSON.stringify(bookmarks));
+  }, [bookmarks]);
+
+  // Compute Bookmarked Lessons
+  const bookmarkedLessons = useMemo(() => {
+    const all = INITIAL_DATA.flatMap(u => u.lessons);
+    return all.filter(l => bookmarks.includes(l.id));
+  }, [bookmarks]);
+
+  // --- Handlers ---
+  const toggleBookmark = (lessonId) => {
+    setBookmarks(prev => 
+      prev.includes(lessonId) ? prev.filter(id => id !== lessonId) : [...prev, lessonId]
+    );
+  };
+
+  const startQuiz = (unit) => {
+    setSelectedUnit(unit);
+    setQuizStep(0);
+    setScore(0);
+    setShowResult(false);
+    setSelectedOption(null);
+    setIsCorrect(null);
+    setShowPerfectCircle(false);
+    setCurrentScreen('quiz');
+  };
+
+  const startReviewMode = () => {
+    if (bookmarkedLessons.length === 0) return;
+    const reviewUnit = {
+      id: "unit-review",
+      title: "復習モード",
+      description: "ブックマークした問題",
+      icon: <BookmarkCheck className="w-6 h-6" />,
+      color: "bg-yellow-400",
+      lessons: bookmarkedLessons
+    };
+    startQuiz(reviewUnit);
+  };
+
+  const getFullSentence = useCallback((lesson, index) => {
+    const chosenWord = lesson.options[index];
+    return lesson.question.replace(/___|\(　　　\)/, chosenWord);
+  }, []);
+
+  const handleAnswer = (index) => {
+    if (selectedOption !== null) return;
+    
+    const lesson = selectedUnit.lessons[quizStep];
+    const correct = index === lesson.correct;
+    
+    setSelectedOption(index);
+    setIsCorrect(correct);
+
+    if (correct) {
+      setScore(s => s + 1);
+      setShowPerfectCircle(true);
+      AudioService.playSuccess();
+      setTimeout(() => setShowPerfectCircle(false), 800);
+    } else {
+      AudioService.playError();
+    }
+    
+    AudioService.speak(getFullSentence(lesson, index));
+  };
+
+  const handleNext = () => {
+    if (quizStep < selectedUnit.lessons.length - 1) {
+      setQuizStep(quizStep + 1);
+      setSelectedOption(null);
+      setIsCorrect(null);
+    } else {
+      setShowResult(true);
+    }
+  };
+
+  // --- Screens ---
+  const HomeScreen = () => (
+    <div className={`max-w-5xl mx-auto p-6 md:p-10 space-y-10 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div>
+          <h1 className="text-4xl md:text-5xl font-black italic tracking-tighter leading-none uppercase">NEXT STAGE</h1>
+          <p className="text-xl font-bold opacity-60 mt-2">for okakita students</p>
+        </div>
+        <div className="flex gap-4 w-full md:w-auto">
+           <div className={`flex items-center gap-3 px-6 py-4 rounded-2xl border-4 border-black flex-1 md:flex-none ${darkMode ? 'bg-slate-800' : 'bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]'}`}>
+             <Bookmark className="text-yellow-500 fill-yellow-500 w-5 h-5" />
+             <span className="font-black text-xl">{bookmarks.length}</span>
+           </div>
+           <button 
+            onClick={() => setDarkMode(!darkMode)}
+            className={`p-4 rounded-2xl border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-1 active:translate-y-1 transition-all ${darkMode ? 'bg-slate-800' : 'bg-white'}`}
+          >
+            {darkMode ? <Sun className="text-yellow-400" /> : <Moon />}
+          </button>
+        </div>
+      </header>
+
+      {/* Review Mode Banner */}
+      {bookmarkedLessons.length > 0 && (
+        <div 
+          onClick={startReviewMode}
+          className="group relative overflow-hidden p-8 rounded-[2.5rem] border-4 border-black bg-yellow-400 shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] cursor-pointer hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex flex-col md:flex-row items-center justify-between gap-6"
+        >
+          <div className="flex items-center gap-6">
+            <div className="w-20 h-20 bg-white rounded-3xl border-4 border-black flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-black">
+              <RefreshCw className="w-10 h-10 animate-spin-slow" />
+            </div>
+            <div className="text-black">
+              <h2 className="text-4xl font-black italic leading-none mb-2">REVIEW MODE</h2>
+              <p className="text-xl font-bold opacity-80">ブックマークした {bookmarkedLessons.length} 問を復習する</p>
+            </div>
+          </div>
+          <button className="px-10 py-5 bg-black text-white rounded-2xl font-black text-2xl flex items-center gap-3 border-4 border-black">
+            START <Play className="fill-current w-5 h-5" />
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {INITIAL_DATA.map(unit => (
+          <div 
+            key={unit.id}
+            onClick={() => startQuiz(unit)}
+            className={`p-8 rounded-[2.5rem] border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer transition-all hover:-translate-y-1 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between ${darkMode ? 'bg-slate-800' : 'bg-white'}`}
+          >
+            <div>
+              <div className={`w-14 h-14 ${unit.color} rounded-2xl border-4 border-black flex items-center justify-center mb-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-black`}>
+                {unit.icon}
+              </div>
+              <h3 className="text-2xl font-black mb-2 leading-tight">{unit.title}</h3>
+              <p className="font-bold opacity-60 mb-6">{unit.description}</p>
+            </div>
+            <div className="flex justify-between items-end mt-4">
+              <span className="text-xs font-black uppercase bg-slate-100 dark:bg-slate-700 px-3 py-1 rounded-lg border-2 border-black tracking-widest">{unit.lessons.length} Questions</span>
+              <div className="w-12 h-12 bg-black text-white rounded-full flex items-center justify-center border-4 border-black">
+                <Play className="fill-current w-5 h-5 ml-1" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const QuizScreen = () => {
+    const lesson = selectedUnit.lessons[quizStep];
+    const isBookmarked = bookmarks.includes(lesson.id);
+
+    if (showResult) {
+      return (
+        <div className={`max-w-2xl mx-auto py-20 text-center space-y-10 px-6 ${darkMode ? 'text-white' : ''}`}>
+          <div className="flex justify-center">
+            <div className="w-32 h-32 bg-yellow-400 rounded-full border-4 border-black flex items-center justify-center shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] text-black animate-bounce">
+              <Trophy className="w-16 h-16" />
+            </div>
+          </div>
+          <h2 className="text-6xl font-black italic uppercase">COMPLETE!</h2>
+          <div className="text-9xl font-black text-blue-500 py-4 drop-shadow-[4px_4px_0px_rgba(0,0,0,1)]">
+            {score}<span className="text-4xl text-slate-400">/{selectedUnit.lessons.length}</span>
+          </div>
+          <button 
+            onClick={() => setCurrentScreen('home')}
+            className="w-full py-8 bg-black text-white rounded-[2.5rem] font-black text-3xl border-4 border-black shadow-[10px_10px_0px_0px_rgba(59,130,246,1)] hover:scale-105 active:scale-95 transition-all"
+          >
+            ホームへ戻る
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`max-w-4xl mx-auto p-6 pb-24 space-y-8 relative ${darkMode ? 'text-white' : ''}`}>
+        
+        {/* Visual Feedback Circle */}
+        {showPerfectCircle && (
+          <div className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none">
+            <div className="w-72 h-72 border-[20px] border-green-500 rounded-full animate-ping opacity-60"></div>
+            <div className="absolute w-56 h-56 border-[12px] border-green-400 rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(74,222,128,0.5)]">
+               <CheckCircle2 className="w-24 h-24 text-green-500" />
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-4">
+          <button onClick={() => setCurrentScreen('home')} className={`p-4 border-4 border-black rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none ${darkMode ? 'bg-slate-800' : 'bg-white'}`}><ChevronLeft /></button>
+          <div className="flex-1 h-8 bg-slate-200 dark:bg-slate-700 border-4 border-black rounded-full overflow-hidden">
+            <div className="bg-blue-400 h-full transition-all duration-500" style={{ width: `${((quizStep + 1) / selectedUnit.lessons.length) * 100}%` }} />
+          </div>
+          <span className="font-black text-2xl tracking-tighter">{quizStep + 1}/{selectedUnit.lessons.length}</span>
+        </div>
+
+        <div className={`p-10 rounded-[3rem] border-4 border-black shadow-[12px_12px_0px_0px_rgba(59,130,246,1)] relative ${darkMode ? 'bg-slate-800' : 'bg-white'}`}>
+          <div className="flex justify-between items-start mb-8 gap-4">
+            <div className="flex flex-col gap-2">
+              <span className="px-5 py-2 bg-blue-100 dark:bg-blue-900 border-2 border-black rounded-xl font-black text-xs md:text-sm uppercase tracking-wider inline-block text-center">{selectedUnit.title}</span>
+              <span className="text-sm font-bold opacity-60 ml-1">{lesson.title}</span>
+            </div>
+            <div className="flex gap-2">
+              {selectedOption !== null && (
+                <button 
+                  onClick={() => AudioService.speak(getFullSentence(lesson, selectedOption))}
+                  className="p-4 border-4 border-black rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-blue-400 text-black active:shadow-none hover:bg-blue-300 transition-colors"
+                >
+                  <Volume2 />
+                </button>
+              )}
+              <button 
+                onClick={() => toggleBookmark(lesson.id)}
+                className={`p-4 border-4 border-black rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none transition-all ${isBookmarked ? 'bg-yellow-400 text-black' : 'bg-white dark:bg-slate-700'}`}
+              >
+                {isBookmarked ? <BookmarkCheck /> : <Bookmark />}
+              </button>
+            </div>
+          </div>
+          <h2 className="text-3xl md:text-4xl font-black leading-relaxed">
+            {lesson.question.split(/___|\(　　　\)/).map((part, i, arr) => (
+              <React.Fragment key={i}>
+                {part}
+                {i < arr.length - 1 && (
+                  <span className={`mx-2 px-6 py-1 rounded-2xl border-4 border-black inline-block transition-all transform ${
+                    selectedOption !== null 
+                      ? (isCorrect ? 'bg-green-400 text-black scale-105' : 'bg-red-400 text-black animate-shake') 
+                      : (darkMode ? 'bg-slate-700' : 'bg-slate-100')
+                  }`}>
+                    {selectedOption !== null ? lesson.options[selectedOption] : ' ? '}
+                  </span>
+                )}
+              </React.Fragment>
+            ))}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {lesson.options.map((opt, i) => (
+            <button
+              key={i}
+              onClick={() => handleAnswer(i)}
+              className={`p-8 rounded-[2.5rem] border-4 border-black font-black text-xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-1 active:translate-y-1 transition-all flex justify-between items-center text-left ${
+                selectedOption === i 
+                  ? (isCorrect ? 'bg-green-400 text-black' : 'bg-red-400 text-black') 
+                  : (selectedOption !== null && i === lesson.correct ? 'bg-green-100 dark:bg-green-900 border-green-500 opacity-60' : darkMode ? 'bg-slate-800 hover:bg-slate-700' : 'bg-white hover:bg-slate-50')
+              }`}
+            >
+              <span className="flex-1 pr-4">{opt}</span>
+              {selectedOption === i && (isCorrect ? <CheckCircle2 /> : <XCircle />)}
+            </button>
+          ))}
+        </div>
+
+        {selectedOption !== null && (
+          <div className={`p-10 rounded-[3rem] border-4 border-black space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500 ${darkMode ? 'bg-slate-800' : 'bg-white shadow-[10px_10px_0px_0px_rgba(0,0,0,1)]'}`}>
+            <div className="space-y-6">
+              <div className="flex gap-5 items-start">
+                <div className="p-3 bg-green-100 dark:bg-green-900 rounded-2xl border-2 border-black text-green-600 dark:text-green-400">
+                  <Languages />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs font-black text-green-600 dark:text-green-400 uppercase tracking-widest mb-1">日本語訳</p>
+                  <p className="text-2xl font-bold">{lesson.translation}</p>
+                </div>
+              </div>
+              
+              <div className="flex gap-5 items-start">
+                <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-2xl border-2 border-black text-blue-600 dark:text-blue-400">
+                  <Lightbulb />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">解説</p>
+                  <p className="text-xl font-bold opacity-80 leading-relaxed">{lesson.explanation}</p>
+                </div>
+              </div>
+            </div>
+
+            <button 
+              onClick={handleNext}
+              className="w-full py-8 bg-black text-white rounded-[2.5rem] font-black text-3xl shadow-[8px_8px_0px_0px_rgba(59,130,246,1)] flex items-center justify-center gap-4 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              {quizStep < selectedUnit.lessons.length - 1 ? '次の問題へ' : '結果を見る'} <ArrowRight />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className={`min-h-screen transition-colors duration-500 selection:bg-blue-200 ${darkMode ? 'bg-slate-900' : 'bg-[#fff9f0]'}`}>
+      <style>{`
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-4px); }
+          75% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out infinite; }
+        .animate-spin-slow { animation: spin 4s linear infinite; }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+      {currentScreen === 'home' ? <HomeScreen /> : <QuizScreen />}
+    </div>
+  );
+};
+
+export default App;
